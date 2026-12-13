@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "NodeNext", "moduleResolution": "NodeNext",
+    "strict": true, "noEmit": true, "esModuleInterop": true,
+    "lib": ["ES2023","DOM","DOM.Iterable"], "skipLibCheck": true,
+    "types": ["node"], "resolveJsonModule": true
+  },
+  "include": ["packages/**/*.ts","apps/**/*.ts","tests/**/*.ts"]
+}

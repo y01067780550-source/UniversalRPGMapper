@@ -1,0 +1,49 @@
+{
+  "name": "universal-rpg-mapper",
+  "version": "0.1.1",
+  "license": "MIT",
+  "author": "UniversalRPGMapper Contributors",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/adapters/*",
+    "packages/cli",
+    "apps/viewer",
+    "apps/desktop"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "icons": "npm run icons -w @urm/desktop",
+    "desktop:dev": "npm run desktop:build && npm run dev -w @urm/desktop",
+    "desktop:build": "npm run build && npm run build -w @urm/desktop",
+    "desktop:pack": "npm run desktop:build && npm run pack -w @urm/desktop",
+    "test:desktop": "tsx tests/desktop-browser.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && npm run build -w @urm/viewer",
+    "cli": "tsx packages/cli/src/main.ts",
+    "fixtures": "tsx tests/generate.ts",
+    "demo": "npm run build && npm run fixtures && npm run viewer -- .local/demo",
+    "format": "prettier --write \"packages/**/src/**/*.ts\" \"apps/**/src/**/*.{ts,css}\" \"apps/viewer/index.html\" \"tests/*.ts\"",
+    "viewer": "tsx packages/cli/src/main.ts serve",
+    "pretest": "npm run build -w @urm/viewer",
+    "test": "tsx --test tests/*.test.ts",
+    "test:ui": "tsx tests/browser.ts",
+    "test:atlas": "tsx tests/atlas-browser.ts",
+    "test:visual": "tsx tests/visual-browser.ts",
+    "test:import": "tsx tests/import-browser.ts",
+    "test:scale": "tsx tests/atlas-scale.ts"
+  },
+  "devDependencies": {
+    "@electron-internal/extract-zip": "1.0.11",
+    "@electron/asar": "3.4.1",
+    "@types/node": "^24.0.0",
+    "ajv": "^8.17.1",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.20.6",
+    "typescript": "~5.9.3"
+  }
+}

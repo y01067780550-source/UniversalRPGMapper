@@ -1,0 +1,72 @@
+name: 新增引擎支持请求 / Engine Support Request
+description: 提议新增对某个 RPG 制作工具或地图格式的只读支持
+title: "[Engine]: "
+labels: ["enhancement", "engine-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出你希望支持的 RPG 引擎或开源地图格式！
+        > **提醒**：请仅描述目录结构、扩展名与公开格式文档，**不要**在 Issue 中上传受版权保护的游戏本体或加密文件。
+
+  - type: input
+    id: engine_name
+    attributes:
+      label: 引擎名称与常见版本
+      description: 请写明引擎正式名称及常见版本号
+      placeholder: "例如：SRPG Studio / RPG Paper Maker / Godot TileMap..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: directory_structure
+    attributes:
+      label: 典型游戏目录结构与关键文件
+      description: 请以文本树形式列出该引擎游戏的常见目录与地图/图块文件扩展名（可匿名化文件名）。
+      placeholder: |
+        GameRoot/
+        ├── Game.exe
+        ├── Data/
+        │   ├── Map001.xxx
+        │   └── Tilesets.xxx
+        └── Graphics/
+            └── Tilesets/
+    validations:
+      required: true
+
+  - type: dropdown
+    id: format_openness
+    attributes:
+      label: 地图与资源格式是否公开
+      options:
+        - 完全公开（JSON / XML / 开源规范）
+        - 有社区公开的开源解析库或格式文档
+        - 闭源/未知二进制格式
+        - 含专有加密封装（不确定是否公开）
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: 公开格式文档或开源解析器参考（如有）
+      description: 如存在公开规范链接、开源测试工程或开源解析库，请贴在此处。
+      placeholder: "https://github.com/..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充说明
+      description: 地图尺寸特点、特殊图层/传送机制或你最希望查看的内容。
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我理解本项目仅支持只读解析，不提供绕过商业加密或提取游戏资产的功能，且未上传受版权保护的游戏文件。
+          required: true

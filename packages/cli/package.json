@@ -1,0 +1,16 @@
+{
+  "name": "@urm/cli",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@urm/core": "*",
+    "@urm/mv-mz": "*",
+    "@urm/rgss": "*",
+    "@urm/rm2k": "*",
+    "@urm/wolf": "*",
+    "@urm/tiled": "*",
+    "@napi-rs/canvas": "^1.0.0"
+  }
+}

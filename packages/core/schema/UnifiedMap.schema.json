@@ -1,0 +1,194 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:universalrpgmapper:UnifiedMap",
+  "title": "UnifiedMap",
+  "description": "正交地图的统一中间表示。左上角是原点，列向右、行向下递增。图层和通行网格均按行优先展开。网格长度等于 width × height、坐标在地图内等跨字段约束由应用层核验。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "parentId", "width", "height", "tileWidth", "tileHeight", "layers", "tiles", "passability", "events", "transfers", "warnings"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "项目内唯一的地图编号。" },
+    "name": { "type": "string", "description": "目录中显示的地图名称。" },
+    "parentId": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "父地图编号，0 表示顶级地图。" },
+    "classification": { "enum": ["playable", "parallax", "event-only", "empty"] },
+    "parallax": {
+      "type": "object", "additionalProperties": false, "required": ["assetRef"],
+      "properties": {
+        "assetRef": { "type": "string", "minLength": 1 },
+        "zeroOrigin": { "type": "boolean" },
+        "loopX": { "type": "boolean" },
+        "loopY": { "type": "boolean" },
+        "showInEditor": { "type": "boolean" }
+      }
+    },
+    "stats": {
+      "type": "object", "additionalProperties": false,
+      "required": ["nonEmptyTileCount", "eventCount", "transferCount"],
+      "properties": {
+        "nonEmptyTileCount": { "$ref": "#/definitions/Natural" },
+        "eventCount": { "$ref": "#/definitions/Natural" },
+        "transferCount": { "$ref": "#/definitions/Natural" },
+        "showPictureCount": { "$ref": "#/definitions/Natural" }
+      }
+    },
+    "contentBounds": {
+      "type": "object", "additionalProperties": false,
+      "description": "原图格坐标的闭区间，仅影响显示。全景索引还包含其他地图传入的落点。",
+      "required": ["minX", "minY", "maxX", "maxY"],
+      "properties": {
+        "minX": { "$ref": "#/definitions/Natural" },
+        "minY": { "$ref": "#/definitions/Natural" },
+        "maxX": { "$ref": "#/definitions/Natural" },
+        "maxY": { "$ref": "#/definitions/Natural" }
+      }
+    },
+    "width": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "网格列数。" },
+    "height": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "网格行数。" },
+    "tileWidth": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "单格像素宽度。" },
+    "tileHeight": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "单格像素高度。" },
+    "layers": {
+      "description": "按数组顺序从底向上绘制，同一类别可有多个图层。",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/Layer" }
+    },
+    "tiles": {
+      "type": "object",
+      "description": "图块编号到绘制指令的映射。键为正整数的十进制文本，支持超过 32 位的编号。没有定义的非零引用显示占位符。",
+      "propertyNames": { "pattern": "^[1-9][0-9]{0,15}$" },
+      "additionalProperties": { "$ref": "#/definitions/Tile" }
+    },
+    "passability": {
+      "description": "各格的出边阻挡位。1 向下，2 向左，4 向右，8 向上。0 可通行，15 完全阻挡。跨格移动还需检查邻格反向位。",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/Mask" }
+    },
+    "events": {
+      "description": "地图事件标注，坐标按格计。",
+      "type": "array",
+      "items": { "$ref": "#/definitions/MapEvent" }
+    },
+    "transfers": {
+      "description": "从当前地图出发且可静态确定的传送边。",
+      "type": "array",
+      "items": { "$ref": "#/definitions/Transfer" }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" }, "description": "地图解析告警，无告警时为空数组。" }
+  },
+  "definitions": {
+    "Natural": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "EventGraphic": {
+      "type": "object", "additionalProperties": false, "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["tile", "character"] },
+        "tileId": { "type": "integer", "minimum": 1 },
+        "assetRef": { "type": "string", "minLength": 1 },
+        "characterIndex": { "type": "integer", "minimum": 0, "maximum": 7 },
+        "direction": { "enum": [2, 4, 6, 8] },
+        "pattern": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "isBig": { "type": "boolean" },
+        "isObject": { "type": "boolean" }
+      },
+      "if": { "properties": { "kind": { "const": "tile" } } },
+      "then": { "required": ["tileId"] },
+      "else": { "required": ["assetRef"] }
+    },
+    "Mask": { "type": "integer", "minimum": 0, "maximum": 15, "description": "四位无符号掩码。" },
+    "Layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "data"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["ground", "auto", "upper", "shadow"], "description": "底层、自动图块层、上层或阴影层。" },
+        "name": { "type": "string", "description": "可选的图层显示名。" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1, "description": "整体不透明度，省略时为 1。" },
+        "offsetX": { "type": "number", "description": "水平像素偏移量，省略时为 0。" },
+        "offsetY": { "type": "number", "description": "垂直像素偏移量，省略时为 0。" },
+        "data": {
+          "description": "按 y × width + x 索引。0 为空格。一般图层保存图块编号，阴影层保存四象限位掩码，1、2、4、8 依次为左上、右上、左下、右下。",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        }
+      },
+      "if": { "properties": { "kind": { "const": "shadow" } } },
+      "then": { "properties": { "data": { "type": "array", "items": { "$ref": "#/definitions/Mask" } } } }
+    },
+    "Tile": {
+      "type": "object",
+      "description": "单格图块的绘制指令。按对角、水平、垂直的顺序应用变换。省略的布尔值视为 false。",
+      "additionalProperties": false,
+      "required": ["frames"],
+      "properties": {
+        "frames": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/Frame" },
+          "description": "单帧表示静态图块，多帧按顺序循环播放。"
+        },
+        "flipH": { "type": "boolean", "description": "水平镜像。" },
+        "flipV": { "type": "boolean", "description": "垂直镜像。" },
+        "flipD": { "type": "boolean", "description": "交换归一化的横纵坐标。" }
+      }
+    },
+    "Frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["duration", "parts"],
+      "properties": {
+        "duration": { "type": "number", "exclusiveMinimum": 0, "description": "本帧持续时间，以毫秒计。" },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/Slice" },
+          "description": "按顺序合成的纹理裁片，允许局部覆盖。"
+        }
+      }
+    },
+    "Slice": {
+      "type": "object",
+      "description": "从单张纹理裁取一个矩形，绘制到相对于当前格左上角的目标矩形。全部尺寸以像素为单位。",
+      "additionalProperties": false,
+      "required": ["asset", "sx", "sy", "sw", "sh", "dx", "dy", "dw", "dh"],
+      "properties": {
+        "asset": { "type": "string", "minLength": 1, "description": "由适配器解析的纹理引用。" },
+        "sx": { "type": "number", "minimum": 0, "description": "源矩形左边界。" },
+        "sy": { "type": "number", "minimum": 0, "description": "源矩形上边界。" },
+        "sw": { "type": "number", "exclusiveMinimum": 0, "description": "源矩形宽度。" },
+        "sh": { "type": "number", "exclusiveMinimum": 0, "description": "源矩形高度。" },
+        "dx": { "type": "number", "description": "目标矩形左边界相对当前格的偏移，可为负数。" },
+        "dy": { "type": "number", "description": "目标矩形上边界相对当前格的偏移，可为负数。" },
+        "dw": { "type": "number", "exclusiveMinimum": 0, "description": "目标矩形宽度。" },
+        "dh": { "type": "number", "exclusiveMinimum": 0, "description": "目标矩形高度。" }
+      }
+    },
+    "MapEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "x", "y"],
+      "properties": {
+        "graphic": { "$ref": "#/definitions/EventGraphic" },
+        "id": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "当前地图中的事件编号。" },
+        "name": { "type": "string", "description": "事件显示名。" },
+        "kind": { "type": "string", "enum": ["npc", "chest", "trigger", "transfer", "other"], "description": "角色、宝箱、触发器、传送点或其他事件。" },
+        "x": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "事件所在列，起始值为 0。" },
+        "y": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "事件所在行，起始值为 0。" }
+      }
+    },
+    "Transfer": {
+      "type": "object",
+      "description": "有向传送边。起点和落点均为对应地图从零开始的格坐标，左上角为原点，向右、向下递增。",
+      "additionalProperties": false,
+      "required": ["sourceMapId", "sourceX", "sourceY", "targetMapId", "targetX", "targetY"],
+      "properties": {
+        "sourceMapId": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "出发地图编号。" },
+        "sourceX": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "出发列。" },
+        "sourceY": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "出发行。" },
+        "targetMapId": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "目标地图编号。" },
+        "targetX": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "目标列。" },
+        "targetY": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "目标行。" }
+      }
+    }
+  }
+}

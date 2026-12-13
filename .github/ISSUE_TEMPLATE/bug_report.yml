@@ -1,0 +1,86 @@
+name: Bug 反馈 / Bug Report
+description: 反馈导入失败、地图渲染异常、传送错位或桌面端问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题！请尽量完整填写以下信息以便定位。
+        > **版权与隐私提醒**：请**不要**在 Issue 中上传商业/同人游戏本体、加密归档文件、受版权保护的素材或解密密钥。若涉及路径信息，请隐藏个人用户名等敏感字段。
+
+  - type: input
+    id: version
+    attributes:
+      label: 软件版本
+      description: 例如 0.1.1（Windows 绿色版）或当前源码提交哈希
+      placeholder: "0.1.1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: 运行方式
+      options:
+        - Windows 绿色便携版 (.zip / UniversalRPGMapper.exe)
+        - 源码浏览器版 (npm run viewer)
+        - 命令行 CLI (npm run cli)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: engine
+    attributes:
+      label: 游戏引擎类型
+      options:
+        - RPG Maker MV / MZ
+        - RPG Maker VX Ace / VX / XP (RGSS)
+        - RPG Maker 2000 / 2003
+        - Wolf RPG Editor
+        - Tiled (TMJ / TMX)
+        - 未知 / 未识别引擎
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 导入诊断提示 / 报错信息
+      description: 请粘贴导入弹窗中的「引擎探测」结果、右上角告警详情或终端报错文本（请勿上传游戏本体文件）。
+      placeholder: |
+        例如：
+        - 引擎探测状态：...
+        - 报错/告警文本：...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤与预期表现
+      description: 描述你执行的操作、看到的实际现象，以及你预期的结果。
+      placeholder: |
+        1. 打开 UniversalRPGMapper 并导入 ...
+        2. 切换到地图 ...
+        3. 实际表现：...
+        4. 预期表现：...
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: 系统环境
+      description: Windows 版本（如 Windows 11 24H2 x64）；若使用源码运行，请注明 Node.js 版本。
+      placeholder: "Windows 11 x64"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已确认未上传任何商业/同人游戏本体、受版权保护的素材或解密密钥。
+          required: true

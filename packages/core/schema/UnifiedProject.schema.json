@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:universalrpgmapper:UnifiedProject",
+  "title": "UnifiedProject",
+  "description": "工程目录与有向世界图。地图目录按适配器返回顺序排列，详细网格单独按 UnifiedMap 加载。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["engine", "name", "maps", "transfers", "warnings"],
+  "properties": {
+    "engine": { "type": "string", "minLength": 1, "description": "由注册表解析的引擎适配器标识，允许新增插件。" },
+    "engineLabel": { "type": "string", "description": "适配器提供的引擎显示名称。" },
+    "name": { "type": "string", "description": "项目显示名。" },
+    "maps": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/MapInfo" },
+      "description": "地图目录，包括无传送边的孤立地图。应用层检查编号唯一性和父子关系。"
+    },
+    "transfers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/Transfer" },
+      "description": "全工程中可静态解析的有向传送边。允许同图传送和两图之间的多个入口。"
+    },
+    "warnings": { "type": "array", "items": { "type": "string" }, "description": "工程读取或处理时的告警，无告警时为空数组。" }
+  },
+  "definitions": {
+    "MapInfo": {
+      "type": "object",
+      "description": "地图树节点。",
+      "additionalProperties": false,
+      "required": ["id", "name", "parentId"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "项目内唯一的地图编号。" },
+        "name": { "type": "string", "description": "目录中显示的地图名称。" },
+        "parentId": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "父地图编号，0 表示顶级地图。" }
+      }
+    },
+    "Transfer": {
+      "type": "object",
+      "description": "有向传送边。起点和落点均为对应地图从零开始的格坐标，左上角为原点，向右、向下递增。",
+      "additionalProperties": false,
+      "required": ["sourceMapId", "sourceX", "sourceY", "targetMapId", "targetX", "targetY"],
+      "properties": {
+        "sourceMapId": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "出发地图编号。" },
+        "sourceX": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "出发列。" },
+        "sourceY": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "出发行。" },
+        "targetMapId": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "目标地图编号。" },
+        "targetX": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "目标列。" },
+        "targetY": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "目标行。" }
+      }
+    }
+  }
+}

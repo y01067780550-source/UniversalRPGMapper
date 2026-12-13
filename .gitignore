@@ -1,0 +1,25 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+**/dist/
+release/
+exports/
+.local/
+
+# Portable desktop runtime data
+apps/desktop/user-data/
+user-data/
+
+# Local release archives & checksums
+/*.zip
+/*.zip.sha256
+SHA256SUMS.txt
+
+# Logs, caches & OS metadata
+*.log
+npm-debug.log*
+.vite/
+.cache/
+.DS_Store
+Thumbs.db
+desktop.ini

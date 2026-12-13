@@ -1,0 +1,14 @@
+{
+  "name": "@urm/wolf",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./archive": "./src/archive.ts"
+  },
+  "dependencies": {
+    "@urm/core": "*"
+  }
+}

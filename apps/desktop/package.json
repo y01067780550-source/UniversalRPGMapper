@@ -1,0 +1,22 @@
+{
+  "name": "@urm/desktop",
+  "version": "0.1.1",
+  "license": "MIT",
+  "description": "UniversalRPGMapper · 本地 RPG 全景地图查看器",
+  "author": "UniversalRPGMapper Contributors",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "tsx scripts/generate-icons.ts",
+    "dev": "electron dist",
+    "build": "tsx build.ts",
+    "pack": "electron-builder --config electron-builder.cjs --win dir zip --x64 --publish never"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "7zip-bin": "5.2.0",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2"
+  }
+}

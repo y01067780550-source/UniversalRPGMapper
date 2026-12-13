@@ -1,0 +1,14 @@
+{
+  "name": "@urm/rm2k",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@urm/core": "*",
+    "@urm/mv-mz": "*",
+    "@urm/rgss": "*",
+    "@napi-rs/canvas": "^1.0.0"
+  }
+}

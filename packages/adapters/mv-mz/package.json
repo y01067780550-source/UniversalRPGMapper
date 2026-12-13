@@ -1,0 +1,18 @@
+{
+  "name": "@urm/mv-mz",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tiles": "./src/tiles.ts",
+    "./events": "./src/events.ts",
+    "./parallax": "./src/parallax.ts",
+    "./shapes": "./src/shapes.ts"
+  },
+  "dependencies": {
+    "@urm/core": "*",
+    "@napi-rs/canvas": "^1.0.0"
+  }
+}

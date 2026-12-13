@@ -1,0 +1,155 @@
+name: Release Windows Portable
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "可选 Release 标签（例如 v0.1.1 或 v0.2.0-beta.1）；留空则仅执行测试、打包并上传 Artifact，不创建 Release"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+jobs:
+  release-windows:
+    name: Build & Publish Windows x64 Portable
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Quality gate (typecheck, build & tests)
+        run: |
+          npm run typecheck
+          npm run build
+          npm test
+
+      - name: Pack Windows x64 portable zip
+        run: npm run desktop:pack
+
+      - name: Verify archive & generate SHA256SUMS.txt
+        id: package
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $zips = Get-ChildItem -Path 'release' -Filter 'UniversalRPGMapper-*-win-x64.zip' -Recurse -File |
+            Sort-Object LastWriteTimeUtc -Descending
+          if (-not $zips -or $zips.Count -eq 0) {
+            throw '未在 release/ 目录下找到打包产物 UniversalRPGMapper-*-win-x64.zip'
+          }
+
+          $zip = $zips[0]
+          if ($zip.Length -le 0) {
+            throw "打包产物为空文件: $($zip.FullName)"
+          }
+
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip.FullName).Hash.ToLowerInvariant()
+          $sumsPath = Join-Path $zip.DirectoryName 'SHA256SUMS.txt'
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          $line = "$hash  $($zip.Name)`n"
+          [System.IO.File]::WriteAllText($sumsPath, $line, $utf8NoBom)
+
+          Write-Host "ZIP 产物: $($zip.FullName) ($([Math]::Round($zip.Length / 1MB, 2)) MiB)"
+          Write-Host "SHA-256: $line"
+
+          $releaseTag = ''
+          if ($env:EVENT_NAME -eq 'push' -and $env:REF_NAME.StartsWith('v')) {
+            $releaseTag = $env:REF_NAME
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
+            $releaseTag = $env:INPUT_TAG.Trim()
+            if ($releaseTag -notmatch '^v\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$') {
+              throw "release_tag 格式无效（应类似 v0.1.1 或 v0.2.0-beta.1）: $releaseTag"
+            }
+          }
+
+          $shouldRelease = -not [string]::IsNullOrWhiteSpace($releaseTag)
+          $isPrerelease = $shouldRelease -and $releaseTag.Contains('-')
+
+          $zipRel = [System.IO.Path]::GetRelativePath($PWD.Path, $zip.FullName) -replace '\\', '/'
+          $sumsRel = [System.IO.Path]::GetRelativePath($PWD.Path, $sumsPath) -replace '\\', '/'
+
+          @(
+            "zip_path=$zipRel"
+            "zip_name=$($zip.Name)"
+            "sums_path=$sumsRel"
+            "sha256=$hash"
+            "release_tag=$releaseTag"
+            "should_release=$($shouldRelease.ToString().ToLowerInvariant())"
+            "is_prerelease=$($isPrerelease.ToString().ToLowerInvariant())"
+          ) | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Upload portable artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniversalRPGMapper-win-x64-portable
+          path: |
+            ${{ steps.package.outputs.zip_path }}
+            ${{ steps.package.outputs.sums_path }}
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.package.outputs.should_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.package.outputs.release_tag }}
+          name: UniversalRPGMapper ${{ steps.package.outputs.release_tag }}
+          prerelease: ${{ steps.package.outputs.is_prerelease == 'true' }}
+          files: |
+            ${{ steps.package.outputs.zip_path }}
+            ${{ steps.package.outputs.sums_path }}
+          body: |
+            ## 中文使用说明（Windows x64 绿色便携版）
+
+            ### 1. 下载与解压
+            - 下载下方附件 `${{ steps.package.outputs.zip_name }}` 并**全部解压**到游戏目录以外的可写文件夹（例如 `<非游戏盘符>\Tools\UniversalRPGMapper`）。
+            - 请保留解压后的全部文件与子目录（`resources`、`locales`、DLL 等），**不要在压缩包内直接运行**，也不要只单独复制 `.exe`。
+            - 双击 `UniversalRPGMapper.exe` 即可启动，无需安装 Node.js 或任何运行库。
+
+            ### 2. 打开游戏地图
+            - **拖放导入**：直接从资源管理器将**游戏文件夹**或游戏根目录中的 **`Game.exe`** 拖入窗口即可自动识别并打开地图（拖入 `.exe` 时仅读取其所在目录，**绝不执行游戏程序**）。
+            - **按钮导入**：也可点击左上角「切换游戏 → 浏览文件夹…」选择游戏根目录。
+            - **全程只读承诺**：本软件严格以只读方式解析游戏目录，不会修改、覆盖或写入任何游戏文件。
+
+            ### 3. Windows SmartScreen 提示说明
+            - 当前开源发行版未做商业代码签名。如首次运行出现「Windows 已保护你的电脑」提示，请先核对下方校验码确认文件完整无篡改，再点击 **「更多信息」→「仍要运行」**。
+
+            ### 4. 文件完整性校验（SHA-256）
+            可在 PowerShell 中运行以下命令，与附件 `SHA256SUMS.txt` 核对：
+            ```powershell
+            Get-FileHash -Algorithm SHA256 -LiteralPath '.\${{ steps.package.outputs.zip_name }}'
+            ```
+            - `${{ steps.package.outputs.zip_name }}`: `${{ steps.package.outputs.sha256 }}`
+
+            ---
+
+            ## Quick Start (English · Windows x64 Portable)
+
+            1. **Extract All**: Download `${{ steps.package.outputs.zip_name }}` and extract the **entire archive** to a writable folder outside your game directory. Do not run directly inside the ZIP or copy only the `.exe`.
+            2. **Open a Game**: Launch `UniversalRPGMapper.exe` and drag & drop a **game folder** or its **`Game.exe`** onto the window (dropping `.exe` only resolves its parent folder and never executes the game).
+            3. **Read-Only Guarantee**: Your game directory is strictly read-only; no game files are modified or unpacked to disk.
+            4. **Windows SmartScreen**: This open-source build is unsigned. After verifying the SHA-256 checksum against `SHA256SUMS.txt`, click **More info → Run anyway** if prompted.

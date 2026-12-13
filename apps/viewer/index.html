@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>UniversalRPGMapper · 地图浏览</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/atlas.css" />
+    <link rel="stylesheet" href="/src/import.css" />
+  </head>
+  <body>
+    <header>
+      <button class="icon mobile" id="menu" aria-label="地图目录" data-icon="Menu"></button>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true">
+          <path d="m2 21 16 8 16-8v5l-16 8-16-8z" fill="#278c83" />
+          <path d="m2 14 16 8 16-8v5l-16 8-16-8z" fill="#50ccab" />
+          <path d="m2 10 16-8 16 8-16 8z" fill="#98f7cf" />
+          <path d="m10 10 8-4 8 4-8 4z" fill="#168978" />
+        </svg>
+        <span>Universal<b>RPG</b>Mapper</span>
+      </div>
+      <nav>
+        <button id="atlas-mode" aria-pressed="true" data-icon="PanelsTopLeft">全景大地图</button>
+        <button id="map-mode" aria-pressed="false" data-icon="Map">单图详情</button>
+        <button id="graph-mode" aria-pressed="false" data-icon="Waypoints">世界拓扑</button>
+      </nav>
+      <div class="right">
+        <button id="issues" hidden data-icon="TriangleAlert"></button>
+        <span class="local"><i></i>本地只读</span>
+        <button class="icon" id="help" title="操作说明" aria-label="操作说明" data-icon="CircleHelp"></button>
+      </div>
+    </header>
+    <main>
+      <div id="scrim"></div>
+      <aside>
+        <button
+          type="button"
+          class="project"
+          id="switch-game"
+          aria-haspopup="dialog"
+          aria-controls="import-dialog"
+          title="导入或切换本地游戏"
+        >
+          <span class="folder" data-icon="FolderOpen"></span>
+          <span class="project-name"><strong id="project">读取工程中</strong><small id="engine"></small></span>
+          <span class="switch-label" data-icon="ChevronDown">切换游戏</span>
+        </button>
+        <div class="directory">
+          <h2>
+            地图目录 <span id="count"></span
+            ><button
+              id="collapse"
+              class="icon"
+              title="折叠目录"
+              aria-label="折叠目录"
+              data-icon="ChevronsDownUp"
+            ></button>
+          </h2>
+          <label class="search" data-icon="Search"
+            ><input
+              id="search"
+              placeholder="搜索地图名称或编号"
+              type="search"
+              aria-label="搜索地图名称或编号"
+              autocomplete="off"
+            /><kbd>/</kbd></label
+          >
+          <div id="tree"></div>
+        </div>
+        <section id="layers">
+          <h2>
+            显示图层
+            <button
+              id="reset"
+              title="恢复默认图层"
+              aria-label="恢复默认图层"
+              class="icon"
+              data-icon="RotateCcw"
+            ></button>
+          </h2>
+        </section>
+        <section class="atlas-only" id="atlas-info">
+          <div id="route-inspector">
+            <h2>传送路线 <span id="route-count"></span></h2>
+            <div id="routes"></div>
+          </div>
+          <div id="legend">
+            <h2>连线图例</h2>
+            <span><i></i>边界相邻</span>
+            <span><i class="portal"></i>双向传送门</span>
+            <span><i class="one-way"></i>单向传送</span>
+          </div>
+        </section>
+      </aside>
+      <div class="workspace">
+        <div class="atlas-only" id="atlas-tools">
+          <div id="quick-find">
+            <label class="search" data-icon="Search">
+              <input
+                id="atlas-search"
+                aria-label="按名称或编号定位地图"
+                type="search"
+                placeholder="搜索地图名称或编号"
+                autocomplete="off"
+              />
+              <kbd>/</kbd>
+            </label>
+            <div id="results" class="popup" hidden></div>
+          </div>
+          <button id="atlas-fit" data-icon="Scan" title="适配全图 (F)" aria-label="适配全图">
+            <span>适配全图</span>
+          </button>
+          <label class="link-picker" data-icon="Route">
+            <select id="link-mode" aria-label="连线显示模式">
+              <option value="smart">智能高亮</option>
+              <option value="all">全部高亮</option>
+              <option value="selected">仅当前选中</option>
+              <option value="trunk">仅跨区主干</option>
+              <option value="none">隐藏连线</option>
+            </select>
+            <span data-icon="ChevronDown"></span>
+          </label>
+          <div id="atlas-filters" role="group" aria-label="全景显示选项">
+            <button
+              id="atlas-hide-story"
+              data-icon="EyeOff"
+              title="隐藏剧情、事件和空白地图及其连线"
+              aria-label="隐藏剧情与事件图"
+              aria-pressed="true"
+              hidden
+            >
+              <span>隐藏剧情图</span><b id="story-count"></b>
+            </button>
+            <button
+              id="atlas-trim"
+              data-icon="Crop"
+              title="裁切空白边缘，保留原图坐标"
+              aria-label="裁切空白边缘"
+              aria-pressed="true"
+            >
+              <span>裁切空白</span>
+            </button>
+            <button
+              id="atlas-sprites"
+              data-icon="PersonStanding"
+              title="事件外观（门、宝箱和 NPC）"
+              aria-label="事件外观"
+              aria-pressed="true"
+            >
+              <span>事件外观</span>
+            </button>
+          </div>
+          <div class="anchor">
+            <button
+              id="layout-toggle"
+              data-icon="SlidersHorizontal"
+              aria-label="布局设置"
+              title="布局设置"
+              aria-expanded="false"
+            >
+              <span>布局设置</span>
+            </button>
+            <div id="layout-menu" class="popup" hidden>
+              <h3>布局设置</h3>
+              <label for="gap">地图间距 <output id="gap-value">24 px</output></label>
+              <input id="gap" type="range" min="0" max="192" step="4" value="24" />
+              <button id="layout-auto" data-icon="RotateCcw">重新自动排版</button>
+              <button id="layout-save" data-icon="Download">导出 layout.json</button>
+              <button id="layout-load" data-icon="Upload">导入 layout.json</button>
+              <input type="file" id="layout-file" accept=".json,application/json" hidden />
+              <p>按住 Shift 拖动地图可吸附网格。调整间距或重新排版会重置手动位置，可先导出布局。</p>
+            </div>
+          </div>
+          <div class="anchor exporter">
+            <button id="atlas-export" data-icon="Download" title="导出全景 PNG" aria-label="导出全景 PNG">
+              <span>导出全景 PNG</span>
+            </button>
+            <button
+              id="export-toggle"
+              data-icon="ChevronDown"
+              title="导出选项"
+              aria-label="导出选项"
+              aria-expanded="false"
+            ></button>
+            <div id="export-menu" class="popup" hidden>
+              <h3>导出全景 PNG</h3>
+              <label><input type="checkbox" id="export-lines" checked />传送连线</label>
+              <label><input type="checkbox" id="export-markers" checked />出入口标记</label>
+              <label><input type="checkbox" id="export-names" checked />地图名称</label>
+              <p id="export-dimensions"></p>
+              <p id="export-path" hidden></p>
+            </div>
+          </div>
+        </div>
+        <div class="tools">
+          <button
+            class="icon"
+            title="返回上一张地图"
+            aria-label="返回上一张地图"
+            id="back"
+            disabled
+            data-icon="ArrowLeft"
+          ></button>
+          <span id="map-id"></span>
+          <h1 id="title">加载中…</h1>
+          <span id="dimensions"></span>
+          <div class="right">
+            <button class="icon" id="motion" aria-label="暂停动画" title="暂停动画"></button>
+            <button id="download" data-icon="Download"><span>导出 PNG</span></button>
+          </div>
+        </div>
+        <div id="stage">
+          <canvas
+            class="atlas-only"
+            id="atlas"
+            tabindex="0"
+            aria-label="全景大地图，拖动地图调整位置，双击进入详情"
+          ></canvas>
+          <canvas id="canvas" tabindex="0" aria-label="地图画布，可拖动或滚轮缩放"></canvas>
+          <div id="atlas-mini" class="atlas-only">
+            <button
+              id="mini-toggle"
+              aria-label="收起导航小地图"
+              title="收起导航小地图"
+              data-icon="Minimize2"
+            ></button>
+            <canvas id="mini" aria-label="导航小地图，点击定位"></canvas>
+          </div>
+          <div id="atlas-loading" role="status" hidden></div>
+          <div id="atlas-empty" class="atlas-only" hidden>
+            当前工程只有剧情、事件或空白地图
+            <button id="atlas-reveal">显示全部地图</button>
+          </div>
+          <div id="atlas-progress" role="status" hidden>
+            <span></span><button id="cancel-export" aria-label="取消导出" data-icon="X"></button>
+          </div>
+          <div class="zoom">
+            <button id="minus" class="icon" data-icon="Minus" aria-label="缩小" title="缩小"></button>
+            <button id="percent" title="原始比例">100%</button>
+            <button id="plus" class="icon" data-icon="Plus" aria-label="放大" title="放大"></button>
+            <button id="fit" class="icon" data-icon="Scan" aria-label="适应窗口" title="适应窗口 (F)"></button>
+          </div>
+          <div id="tip" hidden></div>
+          <div id="notice" role="status" hidden></div>
+          <div id="error" hidden>
+            <div data-icon="FileQuestion"></div>
+            <h3>无法打开此工程</h3>
+            <p></p>
+            <button id="choose-game" data-icon="FolderOpen">导入本地游戏</button>
+          </div>
+        </div>
+        <footer id="atlas-status" class="atlas-only">
+          <span data-icon="Map" id="atlas-count"></span>
+          <span data-icon="Route" id="atlas-edges"></span>
+          <span id="atlas-location"></span>
+          <span class="right" id="atlas-hint">拖动地图调整位置 · 双击查看详情 · 空格拖动平移</span>
+        </footer>
+        <footer>
+          <span class="position" data-icon="Crosshair"><output id="coords">X —　Y —</output></span>
+          <button id="events" data-icon="MapPin"></button>
+          <button id="links" data-icon="Signpost"></button>
+          <span class="right" id="hint">滚轮缩放 · 拖动平移</span>
+        </footer>
+      </div>
+    </main>
+    <dialog>
+      <div class="heading">
+        <h3></h3>
+        <button id="close" class="icon" data-icon="X" title="关闭" aria-label="关闭"></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <div class="import-heading">
+        <span class="folder" data-icon="FolderOpen"></span>
+        <div>
+          <h3 id="import-title">导入本地游戏</h3>
+          <p>只读解析地图和图块，不修改游戏文件</p>
+        </div>
+        <button class="icon" id="import-close" aria-label="关闭导入" data-icon="X"></button>
+      </div>
+      <form id="game-form">
+        <label for="game-dir">游戏根目录</label>
+        <div class="path-row">
+          <input
+            id="game-dir"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="粘贴路径，如 D:\Games\MyGame"
+            autofocus
+            required
+          />
+          <button type="button" id="pick-dir" data-icon="FolderOpen">浏览文件夹…</button>
+        </div>
+        <p id="desktop-drop-hint" hidden>
+          <span data-icon="Upload"></span>
+          拖入游戏文件夹或 Game.exe 可直接打开地图。不会启动游戏。
+        </p>
+        <div id="detect-result" role="status" aria-live="polite"></div>
+        <div class="import-actions">
+          <button type="submit" id="detect-game" data-icon="Scan">检测目录</button>
+          <button type="button" id="open-game" data-icon="Map"><span>读取游戏地图</span></button>
+        </div>
+        <details id="inspection" hidden open>
+          <summary>
+            <span>引擎探测</span><span id="probe-count"></span><span data-icon="ChevronDown"></span>
+          </summary>
+          <ul id="probes" aria-label="各引擎探测结果"></ul>
+          <p id="other-formats" hidden></p>
+        </details>
+      </form>
+      <section class="recent">
+        <div class="recent-heading">
+          <h4 data-icon="History">最近打开</h4>
+          <button id="initial-game" data-icon="RotateCcw" hidden>返回初始项目</button>
+        </div>
+        <div id="recent-list"></div>
+        <p id="history-issue" role="status" hidden></p>
+      </section>
+    </dialog>
+    <div id="desktop-drop-overlay" popover="manual" role="status">
+      <div>
+        <span data-icon="FolderOpen"></span>
+        <strong>松开鼠标以读取该 RPG 游戏地图</strong>
+        <span>游戏文件夹或 Game.exe · 只读导入</span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
